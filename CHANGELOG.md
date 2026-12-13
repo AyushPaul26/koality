@@ -171,6 +171,8 @@ Types of changes:
 
 ### Fixed
 
+- A reused Python check now clears the previous result message before running again, so a successful result does not
+  keep an earlier failure message ([#602](https://github.com/ottogroup/koality/issues/602)).
 - `adaptive_thresholds` couldn't read the history from a `result_table` in SQLite, which stores `DATE` and
   `INSERT_TIMESTAMP` as text: from the second run on, the run stopped before any check ran; both are now read as a
   date and a timestamp from any catalog ([#545](https://github.com/ottogroup/koality/issues/545))

@@ -1118,6 +1118,7 @@ class DataQualityCheck(abc.ABC):
         # Nothing of an earlier run's, also when the data is missing and the check doesn't run
         self.diagnostics, self.crossed, self.failing_keys = None, None, []
         self.data_check_error = None
+        self.message = None
         data_check_result = self.data_check(duckdb_client)
         if data_check_result:
             return data_check_result

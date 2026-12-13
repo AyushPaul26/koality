@@ -53,6 +53,41 @@ def test_message_no_extra_info(duckdb_client: duckdb.DuckDBPyConnection) -> None
     )
 
 
+@pytest.mark.parametrize(("initial_rows", "initial_message"), [(0, "No data"), (1, "Metric row_count failed")])
+def test_reused_check_clears_previous_failure_message(
+    duckdb_client: duckdb.DuckDBPyConnection,
+    initial_rows: int,
+    initial_message: str,
+) -> None:
+    """A successful call must not retain the previous call's failure reason."""
+    duckdb_client.execute("CREATE TABLE retry_counts (d DATE)")
+    duckdb_client.execute("INSERT INTO retry_counts SELECT DATE '2024-01-10' FROM range(?)", [initial_rows])
+    check = CountCheck(
+        database_accessor="",
+        database_provider=None,
+        table="retry_counts",
+        check_column="*",
+        lower_threshold=2,
+        filters={"date": {"column": "d", "value": "2024-01-10", "type": "date"}},
+    )
+
+    check(duckdb_client)
+    assert check.status == "FAIL"
+    assert check.message is not None
+    assert initial_message in check.message
+
+    duckdb_client.execute("INSERT INTO retry_counts SELECT DATE '2024-01-10' FROM range(2)")
+    result = check(duckdb_client)
+    assert result["RESULT"] == check.status == "SUCCESS"
+    assert check.message is None
+
+    duckdb_client.execute("DELETE FROM retry_counts")
+    check(duckdb_client)
+    assert check.status == "FAIL"
+    assert check.message is not None
+    assert "No data" in check.message
+
+
 def test_message_date_info(duckdb_client: duckdb.DuckDBPyConnection) -> None:
     """Test that failure message includes date_info when provided."""
     check = CountCheck(
